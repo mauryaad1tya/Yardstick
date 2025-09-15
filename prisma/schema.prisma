@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Using SQLite for local development. For deployment, switch provider/url to a persistent database (e.g., Postgres)
+// Example: postgresql://user:password@host:5432/dbname?schema=public
+// Local default (dev): file:./prisma/dev.db
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  plan      String   @default("FREE")
+  users     User[]
+  notes     Note[]
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String
+  passwordHash String
+  role         String
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  notes        Note[]
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, email])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  tenantId  String
+  userId    String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
